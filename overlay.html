@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Motion Shelf overlay</title>
+<style>body{margin:0}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas width="960" height="540"></canvas>
+<script type="module">
+import draw from './src/draw.js'
+const ctx=document.querySelector('canvas').getContext('2d')
+const id=new URLSearchParams(location.search).get('effect')
+function loop(t){
+  draw(ctx,id,t/1000)
+  requestAnimationFrame(loop)
+}
+requestAnimationFrame(loop)
+</script>
