@@ -1,20 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createCanvas,loadImage} from '@napi-rs/canvas'
-import {trusted} from './server.js'
 import {pipeline} from './pipeline.js'
 import {effects} from '../src/effects.js'
-
-test('camera is restricted to the local page',()=>{
-  const request={headers:{origin:'http://localhost:5173',host:'localhost:5173'},socket:{remoteAddress:'::1'}}
-  assert.ok(trusted(request))
-  assert.ok(!trusted({...request,socket:{remoteAddress:'192.168.1.4'}}))
-  request.headers.origin='https://example.org'
-  assert.ok(!trusted(request))
-  request.headers.origin='http://example.org'
-  request.headers.host='example.org'
-  assert.ok(!trusted(request))
-})
 
 test('one writer switches from a synthetic webcam through all overlays',{timeout:15000},async t=>{
   let live=false

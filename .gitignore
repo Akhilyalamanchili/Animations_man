@@ -2,3 +2,6 @@ node_modules/
 dist/
 __pycache__/
 .vision/
+.motion-tls/
+public/vision/wasm/
+/installed-effects.json*

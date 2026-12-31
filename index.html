@@ -13,7 +13,7 @@
     <path fill="#5931ae" d="M12 8L29 17Q34 20 29 23L12 32Z"/>
   </svg>Motion Shelf</strong>
   <nav>
-    <button id="guide"><i data-icon="Settings2"></i>Camera setup</button>
+    <button id="crow-guide" aria-haspopup="dialog">CrowCam setup</button>
     <button id="theme" aria-label="Switch to light mode"><i data-icon="Sun"></i></button>
   </nav>
 </header>
@@ -27,7 +27,8 @@
     <div id="player">
       <video muted loop playsinline poster="/crimson-genjutsu.jpg" src="/crimson-genjutsu.mp4"></video>
       <canvas width="960" height="540" hidden></canvas>
-      <img id="feed" hidden alt="CrowCam output">
+      <video id="demo-video" muted playsinline hidden></video>
+      <canvas id="demo-effects" width="960" height="540" hidden></canvas>
       <div class="controls">
         <button id="play" aria-label="Play"></button>
         <time>0:00</time>
@@ -39,12 +40,12 @@
     </div>
     <div class="details">
       <div aria-live="polite"><h2></h2><small></small></div>
-      <a id="download" download><i data-icon="Download"></i>Download</a>
+      <button id="download" aria-haspopup="dialog"><i data-icon="Download"></i>Download</button>
     </div>
-    <div id="camera-bar" hidden>
-      <div><button id="camera"></button><button id="configure"><i data-icon="Settings2"></i>Camera setup</button><button id="plain" hidden aria-pressed="false">Webcam only</button><button id="room-photo" hidden title="Step out of view for five seconds to save the empty room in memory">Capture room (5s)</button></div>
-      <p id="tracking" role="status" hidden></p>
-      <p id="camera-status" role="status"></p>
+    <p id="transfer" role="status" hidden></p>
+    <div id="camera-bar">
+      <div><button id="camera">Start demo camera</button><button id="capture" hidden>Capture room (5s)</button></div>
+      <p id="camera-status" role="status">Try the signs with your webcam. Video stays on this device. No audio is captured.</p>
     </div>
   </section>
   <section class="library">
@@ -57,67 +58,50 @@
     <p id="empty" hidden>No matching effects. <button>Clear filters</button></p>
   </section>
 </main>
-<dialog id="setup" aria-labelledby="setup-title">
-  <form method="dialog"><button aria-label="Close setup"><i data-icon="X"></i></button></form>
-  <h2 id="setup-title">Camera setup</h2>
-  <p class="intro">CrowCam adds a second camera to your meeting apps. Your regular webcam stays available when you stop it.</p>
-  <div id="direct-help" hidden>
-    <div class="setup-step">
-      <span class="step-number">1</span>
-      <div>
-        <div class="setup-heading"><h3>Choose your webcam</h3>
-          <button id="rescan"><i data-icon="RefreshCw"></i>Refresh</button>
-        </div>
-        <select id="source" aria-label="Physical webcam" disabled></select>
-        <div id="checks" role="status"></div>
-      </div>
-    </div>
-    <div class="setup-step">
-      <span class="step-number">2</span>
-      <div>
-        <h3>Test CrowCam</h3>
-        <div id="monitor" hidden></div>
-        <p id="setup-status" role="status"></p>
-        <button id="setup-start" class="primary" disabled>Start virtual camera</button>
-      </div>
-    </div>
-    <div class="setup-step">
-      <span class="step-number">3</span>
-      <div>
-        <h3>Connect your meeting app</h3>
-        <select id="meeting-app" aria-label="Meeting app">
-          <option>Google Meet</option><option>Zoom</option><option>Microsoft Teams</option><option>Other video app</option>
-        </select>
-        <p id="app-tip"></p>
-        <p>Keep this tab open during the call. Use <b>Stop camera</b> here when you’re done.</p>
-        <button id="finish" class="primary" hidden>Done</button>
-      </div>
-    </div>
-  </div>
-  <p id="local-info" role="status"></p>
-  <details id="starter">
-    <summary>Set up CrowCam on Linux</summary>
-    <p>Download and extract the kit on the computer you use for calls. It needs Node.js 22.12+, npm, uv, curl, FFmpeg, and the v4l2loopback driver for your Linux kernel.</p>
-    <a href="/motion-shelf-linux.zip" download id="get-kit"><i data-icon="Download"></i>Download Linux setup</a>
-    <p>Open the extracted folder in a terminal and run <code>sh start.sh</code>. The first launch installs local dependencies and downloads the vision models. Leave the terminal open and use the local page that opens.</p>
-  </details>
-  <details id="tips">
-    <summary>Camera missing or effects not working?</summary>
-    <p>Close other apps using the physical webcam, then refresh the device list. If CrowCam is missing in your meeting, start it here first and reopen the meeting’s camera settings. Turn off background filters in the meeting app.</p>
-    <p>Pick a thumbnail to learn its gesture. Hold the sign for about a third of a second, then release it. <b>Webcam only</b> pauses detection.</p>
-    <p>For Crimson Genjutsu, touch a finger to your lips to vanish. Lower it and repeat to return. The visible background stays live while you are hidden. The camera learns the background automatically as you move. Keep the camera still for best results.</p>
-  </details>
-  <details id="obs">
-    <summary>Use OBS Studio instead</summary>
-<p>For manual setup, use <a href="https://obsproject.com/download" target="_blank" rel="noopener">OBS Studio</a> once.</p>
-<ol>
-<li>Add your webcam as a Video Capture Device in OBS.</li>
-<li><span id="instructions"></span><div id="online"><p>Or leave Local file off and paste this URL into the Browser source. Keep the server running.</p><input readonly aria-label="OBS overlay URL"><button id="copy">Copy link</button></div></li>
-<li>Fit the source to the canvas. Toggle its eye icon to show or hide it.</li>
-<li>Click <b>Start Virtual Camera</b>. In your call’s video settings, select the OBS camera and turn off background filters. Keep OBS running.</li>
-</ol>
-<p>On Linux, install v4l2loopback. On macOS, allow the camera extension if prompted. On Windows, the OBS installer includes the virtual camera. <a href="https://obsproject.com/kb/virtual-camera-troubleshooting">Setup help</a></p>
-<p>Downloads and OBS links loop independently. The local Linux app starts gesture detection automatically. Stop camera ends capture.</p>
+<dialog id="export" aria-labelledby="export-title">
+  <form method="dialog"><button aria-label="Close CrowCam setup"><i data-icon="X"></i></button></form>
+  <h2 id="export-title">CrowCam setup</h2>
+  <p id="connection" role="status"></p>
+  <p>Install CrowCam on the Linux computer you use for calls. It runs locally and uses your webcam without audio.</p>
+  <ol class="steps">
+    <li><b>Install the helper</b>
+      <p>Install Node.js 22.12+, npm, uv, FFmpeg and v4l2loopback for your running kernel. Extract the ZIP and open a terminal in the CrowCam folder.</p>
+      <a class="primary" href="/crowcam-linux.zip" download>Download CrowCam for Linux</a>
+    </li>
+    <li><b>Enable the virtual camera</b>
+      <p>Run this once per boot if CrowCam is missing. If another device uses video10, leave it in place and resolve the conflict first.</p>
+      <code>sudo modprobe v4l2loopback video_nr=10 card_label=CrowCam exclusive_caps=1</code>
+    </li>
+    <li><b>Start CrowCam</b>
+      <p>Stop the demo and close other webcam apps. Run this command and keep the terminal open. The first run installs dependencies and starts your webcam.</p>
+      <code id="start-command"></code>
+      <p>A mirrored preview opens automatically with ffplay. Close it with Q. Type <b>p</b> and press Enter in the terminal to reopen it. Closing the preview leaves CrowCam live.</p>
+    </li>
+    <li><b>Add an animation</b>
+      <p>When the terminal says the detector is ready, click Download on any effect. Allow local network access if prompted. Your signs stay enabled across restarts.</p>
+      <button class="primary" id="retry"></button>
+    </li>
+    <li><b>Select CrowCam in your meeting</b>
+      <p>In Google Meet or Zoom, open Settings → Video → Camera. In Teams, open Settings → Devices → Camera. Select CrowCam and turn off background filters. Reopen the meeting app if the camera is missing.</p>
+      <p>Make the sign shown below the preview. Press Ctrl+C in the terminal to stop CrowCam when finished. Turning off meeting video leaves the helper running.</p>
+    </li>
+  </ol>
+  <details id="alternatives"><summary>Windows, macOS or standalone downloads</summary>
+  <p>Direct installation requires Linux. For looping overlays on other systems, use OBS Studio with the files below. These downloads do not detect signs.</p>
+  <p id="format"></p>
+  <a id="save-effect" class="primary" download><i data-icon="Download"></i><span></span></a>
+  <h3>Use in a video call</h3>
+  <ol>
+    <li>Open <a href="https://obsproject.com/download" target="_blank" rel="noopener">OBS Studio</a>. Under <b>Sources</b>, click <b>+</b> and add your webcam as a <b>Video Capture Device</b>. Stop the demo first if it’s using the webcam.</li>
+    <li><span id="instructions"></span>
+      <details id="online"><summary>Use a link without downloading</summary>
+        <p>Leave Local file off and paste this URL into the Browser source. Keep the site server running.</p>
+        <input readonly aria-label="OBS overlay URL"><button id="copy">Copy link</button>
+      </details>
+    </li>
+    <li>Right-click the new source and choose <b>Transform → Fit to Screen</b>. Use its eye icon to hide or show the effect.</li>
+    <li>Click Start Virtual Camera in OBS and choose OBS Virtual Camera in your meeting.</li>
+  </ol>
   </details>
 </dialog>
 <script type="module" src="/src/main.js"></script>

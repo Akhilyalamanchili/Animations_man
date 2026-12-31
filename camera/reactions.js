@@ -32,6 +32,11 @@ export function track(onSignal,onState,onEmpty=()=>{}){
     clearTimeout(timeout)
     ready=true
     if(line==='ready') onState('Watching for gestures and laughter')
+    else if(line.startsWith('seen:')){
+      const [,face,hands]=line.split(':')
+      onState('Watching • '+(face==='1'?'Face detected':'No face')+' • '+hands+
+        (hands==='1'?' hand':' hands')+' • Hold both thumbs up for confetti')
+    }
     else if(line==='empty' && performance.now()-sent<500) onEmpty()
     else if(line==='no-mask') onState('Move back so your upper body and room are visible, then repeat the gesture.')
     else if(line.startsWith('{')){
@@ -91,7 +96,7 @@ export function reactions(options,{recognize=track,create=pipeline}={}){
       if(!captured && (hidden || active==='genjutsu')) pipe.refine(data)
       return
     }
-    if(!names.has(id)) return
+    if(!names.has(id) || (options.enabled && !options.enabled(id))) return
     // A deliberate new hand sign can replace an overlay. Incidental
     // laughter should not interrupt it, or restart the vanish sequence.
     if(active && (active==='genjutsu' || active===id || id==='laugh')) return

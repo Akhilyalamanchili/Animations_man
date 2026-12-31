@@ -1,21 +1,20 @@
-"""Package only the application files. Never include local models or camera data."""
+"""Build the local Linux helper without user data, keys or installed effects."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[1]
-target = root / 'public/motion-shelf-linux.zip'
-files = {
-    '': 'README.md index.html overlay.html package.json package-lock.json vite.config.js',
-    'public': 'crimson-genjutsu.jpg crimson-genjutsu.mp4',
-    'setup': 'package.py start.sh tracking.txt',
-    'src': 'camera.js draw.js effects.js main.js setup.js style.css',
-    'camera': '''background.js capture.js detect.py devices.js dissolve.c dissolve.wasm frame-rate.sh
-                 genjutsu.js pipeline.js reactions.js room.py server.js setup-vision.sh signals.py'''
-}
+target = root / 'public/crowcam-linux.zip'
 with ZipFile(target.with_suffix('.part'), 'w', ZIP_DEFLATED) as bundle:
-    bundle.write(root / 'setup/start.sh', 'Motion-Shelf/start.sh')
-    for folder, names in files.items():
+    for name in ['start.sh', 'tracking.txt']:
+        bundle.write(root / 'setup' / name, 'CrowCam/' + name)
+    bundle.write(root / 'public/vision/face.task', 'CrowCam/face_landmarker.task')
+    for folder, names in {
+        '': 'package.json package-lock.json',
+        'src': 'draw.js effects.js flock.js',
+        'camera': '''background.js capture.js crowcam.js detect.py devices.js dissolve.wasm
+                     frame-rate.sh genjutsu.js library.js pipeline.js reactions.js room.py signals.py'''
+    }.items():
         for name in names.split():
-            file = Path(folder) / name
-            bundle.write(root / file, 'Motion-Shelf/app/' + str(file))
+            path = Path(folder) / name
+            bundle.write(root / path, 'CrowCam/app/' + str(path))
 target.with_suffix('.part').replace(target)

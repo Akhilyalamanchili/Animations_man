@@ -159,11 +159,11 @@ class Signals:
             if now-self.last_pose > .13:
                 self.candidate = None
             return None
-        if cue != self.candidate or now-self.last_pose > .18:
+        if cue != self.candidate or now-self.last_pose > .23:
             self.candidate, self.since, self.hits = cue, now, 0
         self.last_pose = now
         self.hits += 1
-        held = self.hits >= 4 and now-self.since >= .26
+        held = self.hits >= 3 and now-self.since >= .26
         deliberate = cue == 'claps' or (held and cue != 'laugh')
         if (deliberate and cue != self.latched) or (cue == 'laugh' and not self.latched):
             self.latched = cue

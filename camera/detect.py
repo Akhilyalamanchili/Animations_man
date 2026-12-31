@@ -108,7 +108,7 @@ def main():
         room = Room()
         history = Background()
         reference = RoomReference()
-        next_sample = 0
+        next_report = next_sample = 0
         pending = None
         stack.callback(room.close)
         previous_alpha = None
@@ -199,7 +199,11 @@ def main():
                     reply, pending = illusion(pts,matte,room if use_ai else None,scene)
                     print(reply,flush=True)
                     continue
-            print(cue or '-',flush=True)
+            if not cue and now >= next_report:
+                next_report = now + .5
+                print(f'seen:{int(mouth is not None)}:{len(palms)}',flush=True)
+            else:
+                print(cue or '-',flush=True)
 
 
 if __name__ == '__main__':

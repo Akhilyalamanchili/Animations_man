@@ -137,7 +137,7 @@ export function pipeline({onPreview, onSample, onLive, onError,
     // Copy the snapshot before reusing the surface on the next frame.
     if(!writer.stdin.writableNeedDrain) writer.stdin.write(Buffer.from(surface.data()))
     // Encoding the browser feed must never stall the camera writer.
-    if(!encoding){
+    if(onPreview && !encoding){
       encoding=true
       preview.getContext('2d').drawImage(surface,0,0,960,540)
       preview.encode('jpeg',84).then(jpeg=>{

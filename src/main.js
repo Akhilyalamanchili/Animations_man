@@ -1,17 +1,18 @@
-import {cameraControls} from './camera.js'
+import {demoCamera} from './browser-camera.js'
 import draw from './draw.js'
 import source from './draw.js?raw'
 
 import '@fontsource-variable/dm-sans'
-import {createElement, Settings2, RefreshCw, X, Sun, Moon, ChevronLeft, ChevronRight, Search,
+import {createElement, X, Sun, Moon, ChevronLeft, ChevronRight, Search,
   Download, RotateCcw, Maximize, Minimize, Play, Pause, Check} from 'lucide'
 import {effects, thumbnail, background} from './effects.js'
 
-const icons={Settings2, RefreshCw, X, Sun, ChevronLeft, ChevronRight, Search, Download, RotateCcw, Maximize}
+const icons={X, Sun, ChevronLeft, ChevronRight, Search, Download, RotateCcw, Maximize}
+if(location.hash.startsWith('#crowcam=')) history.replaceState(null,'',location.pathname)
 const $ = selector => document.querySelector(selector)
 document.querySelectorAll('[data-icon]').forEach(el=>el.replaceWith(createElement(icons[el.dataset.icon])))
 const video=$('video'), canvas=$('#player canvas'), ctx=canvas.getContext('2d')
-const link=$('#download'), play=$('#play'), seek=$('[type=range]')
+const link=$('#save-effect'), play=$('#play'), seek=$('[type=range]')
 let current=0, frame, time=0, url, start
 let previewEnabled=true
 let playing=false
@@ -77,17 +78,23 @@ document.onfullscreenchange=()=>{
   $('#expand').ariaLabel=full?'Exit fullscreen':'Fullscreen'
 }
 
-function choose(index){
+function choose(index,autoplay=true){
   current=index
-  playing=false
+  playing=autoplay && previewEnabled
   const {title,id}=effects[current]
   tiles.forEach((tile,i)=>tile.setAttribute('aria-pressed',i===index))
   canvas.style.background=current?background(effects[current]):''
   $('.details h2').textContent=title
   $('small').textContent=cues[id]
+  $('#retry').textContent='Add '+title+' to CrowCam'
+  $('#transfer').hidden=true
+  $('#format').textContent=current?
+    'A transparent HTML overlay that loops over your webcam in OBS. Gestures are off.':
+    'This looping MP4 demo covers your webcam with a recorded scene. To disappear on your own camera, start the demo camera and use the sign shown below the preview.'
+  $('#save-effect span').textContent=current?'Download HTML overlay':'Download MP4 demo'
   $('#instructions').textContent=current?
-    'Download '+title+'. Add a Browser source above the webcam. Enable Local file, choose the HTML and set its size to 960 × 540.':
-    'Download the Crimson Genjutsu demo. Add it as a Media Source above the webcam and enable Loop. This video covers the entire frame.'
+    'Click + → Browser above the webcam. Enable Local file, browse to '+id+'.html and set width to 960 and height to 540.':
+    'Click + → Media Source above the webcam. Select crimson-genjutsu.mp4 and enable Loop.'
   if(url)URL.revokeObjectURL(url)
   link.href=current?(url=overlay(id)):'/crimson-genjutsu.mp4'
   link.download=current?id+'.html':'crimson-genjutsu.mp4'
@@ -160,12 +167,15 @@ $('#theme').onclick=()=>{
   $('#theme').replaceChildren(createElement(light?Moon:Sun))
   $('#theme').ariaLabel=light?'Switch to dark mode':'Switch to light mode'
 }
-cameraControls(enabled=>{
+demoCamera(enabled=>{
+  $('.controls').hidden=!enabled
+  player.classList.toggle('live',!enabled)
+  $('h1').textContent=enabled?'Preview':'Demo camera'
   previewEnabled=enabled
   playback()
 })
 filter()
-choose(0)
+choose(0,false)
 $('#copy').onclick=async()=>{
   const field=$('#online input')
   try{
@@ -174,5 +184,43 @@ $('#copy').onclick=async()=>{
   }catch{
     field.select()
     $('#copy').textContent='Copy manually'
+  }
+}
+
+const guide=$('#export')
+const download=$('#download'),retry=$('#retry'),transfer=$('#transfer')
+$('#start-command').textContent='sh start.sh '+location.origin
+function showGuide(message=''){
+  $('#connection').textContent=message
+  $('#online').open=$('#alternatives').open=false
+  if(!guide.open) guide.showModal()
+  guide.scrollTop=0
+}
+$('#crow-guide').onclick=()=>showGuide()
+download.onclick=retry.onclick=async()=>{
+  const {id,title}=effects[current]
+  const attempt=current
+  download.disabled=retry.disabled=true
+  transfer.hidden=false
+  transfer.textContent='Adding '+title+' to CrowCam…'
+  let message='CrowCam is unreachable. Start the helper on this computer, allow local network access and retry.'
+  try{
+    const response=await fetch('http://127.0.0.1:47831/effects/'+id,{
+      method:'POST',headers:{'X-Motion-Shelf':'1'},credentials:'omit',
+      redirect:'error',signal:AbortSignal.timeout(4500)
+    })
+    const result=await response.json()
+    if(!response.ok || result.installed!==id){
+      message=result.error||message
+      throw Error(message)
+    }
+    guide.close()
+    transfer.hidden=false
+    transfer.textContent=title+' added to CrowCam. '+cues[id]
+  }catch{
+    transfer.hidden=true
+    if(current===attempt) showGuide(message)
+  }finally{
+    download.disabled=retry.disabled=false
   }
 }
